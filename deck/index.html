@@ -1,0 +1,228 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>From sequence to simulation · FK13</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:clamp(18px,1.8vw,29px)/1.4 Arial,sans-serif;color:#102f38;background:#f8f7f0;--ink:#09695f;--hot:#ab3722}
+section{display:none;min-height:calc(100svh - 70px);padding:5vh 7vw;flex-direction:column;justify-content:center;gap:3vh}
+.active{display:flex}section:first-child,section:nth-child(8),section:last-child{background:#10363b;color:#fff;--ink:#81e2c4;--hot:#ffab89}
+h1,h2,p{margin:0;text-wrap:pretty}h1,h2{letter-spacing:-.045em;line-height:1.04;font-size:clamp(34px,4vw,74px);text-wrap:balance}
+h1{font-size:clamp(46px,6vw,100px)}p{max-width:76ch}small{color:var(--ink);font-size:.72em;font-weight:bold;letter-spacing:.08em;text-transform:uppercase}
+b,a,strong{color:var(--ink)}em{font-style:normal;color:var(--hot);font-weight:bold}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.93em}th,td{text-align:left;border-bottom:1px solid #84999880;padding:.53em .3em}th{color:var(--ink)}td:first-child{font-weight:bold}
+.num :is(th,td):not(:first-child){text-align:right}
+nav{position:sticky;bottom:0;display:flex;align-items:center;justify-content:center;gap:1vw;height:70px;background:#fff;border-top:1px solid #bed0cd;font-size:16px}
+button,select{cursor:pointer;background:none;color:inherit;font:inherit;padding:.45em .7em;min-height:44px;border:1px solid #889c99;border-radius:5px}
+button:hover,button[aria-pressed=true]{background:var(--ink);color:#f8f7f0}section:nth-child(8) button:is(:hover,[aria-pressed=true]){color:#10363b}
+button:disabled{opacity:.4;cursor:default}select{max-width:40vw} :focus-visible{outline:3px solid #e28c23;outline-offset:3px}
+nav i{position:absolute;top:0;left:0;height:3px;background:#0a7267}
+.strip{display:grid;grid-template-columns:repeat(13,1fr);gap:.35vw;text-align:center;font-weight:bold;font-variant-numeric:tabular-nums}
+.strip span{background:var(--ink);color:#fff;padding:1.2em 0;border-radius:3px}
+section:first-child .strip span{color:#10363b}
+.strip .gap,section:first-child .strip .gap{background:transparent;color:var(--hot);border:2px dashed currentColor;padding:calc(1.2em - 2px) 0;text-decoration:line-through}
+.pick{display:flex;gap:.4em;flex-wrap:wrap;font-size:.85em}
+.big{font-size:clamp(40px,6vw,105px);line-height:1.05;font-weight:bold;letter-spacing:-.04em;color:var(--ink)}
+.print{display:none}code{font:inherit;font-weight:bold;color:var(--ink);overflow-wrap:anywhere}
+@media screen and (max-width:720px){section{padding:32px 5vw;gap:22px}table{font-size:15px}th,td{padding:.55em .2em;overflow-wrap:anywhere}.strip{font-size:14px}.strip span{border-radius:0}nav{font-size:14px}nav button{padding:6px}select{max-width:36vw}#paper{display:none}small{font-size:13px}}
+@page{size:13.333in 7.5in;margin:0}
+@media print{body{font-size:23px;-webkit-print-color-adjust:exact;print-color-adjust:exact}nav,.pick,.live{display:none}.print{display:block}section{display:flex;break-after:page;height:719px;min-height:0;gap:23px;padding:45px 80px}section:last-child{break-after:auto}h2{font-size:49px}h1{font-size:74px}.big{font-size:72px}}
+@media print{table.print{display:table}}
+@media screen and (min-width:721px){section{padding-block:3vh;gap:2.6vh}}
+h1:focus,h2:focus{outline:none}
+
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:.7em;align-items:center;font-variant-numeric:tabular-nums}
+.track{background:#dfdfd6;height:1.9em}
+.track div{background:var(--ink);height:100%}
+.track.missing div{background:var(--hot)}
+#plot{width:100%;height:clamp(215px,34vh,390px);display:block}
+#match{font-weight:bold;color:var(--hot)}
+#match:empty{display:none}
+section:nth-child(6){gap:1.6vh}
+@media print{#plot{height:300px}}
+
+</style>
+<main>
+<section>
+<small>Structural bioinformatics / FK13</small>
+<h1>Did the same peptide reach the simulation?</h1>
+<p>The design called for 13 residues. Both saved M1 structures contain only ten, and the simulation inputs retain that shorter fragment.</p>
+<div class="strip" id="opening"></div>
+<p>Crossed positions lack coordinates in both M1 structures.</p>
+</section>
+<section>
+<small>02 / Molecular context</small>
+<h2>What did the original study compare?</h2>
+<p>The 2020 SHRM training project paired a short peptide with a folded DNA structure from the human c-MYC promoter.</p>
+<table>
+<tr><th>Record</th><th>Role in the comparison</th></tr>
+<tr><td>FK13</td><td>A stretch of 13 amino acids at positions 17–29 of the archived LL-37 sequence.</td></tr>
+<tr><td>1XAV</td><td>The DNA target, a G-quadruplex. Its first structural model matches the docking receptor.</td></tr>
+<tr><td>Docking pose</td><td>One proposed arrangement of the peptide against the DNA.</td></tr>
+</table>
+<p>To interpret a change in a pose, first check which parts of the peptide each file contains.</p>
+</section>
+<section>
+<small>03 / Peptide length</small>
+<h2>M1 is three residues shorter</h2>
+<p>Each bar shows how many of the 13 intended positions have coordinates. The two poses for each design agree.</p>
+<div class="bars" id="bars"></div>
+<p>The wild type and M2 span the full chain. M1 starts at position 3 and ends at position 12.</p>
+</section>
+<section>
+<small>04 / Variant design</small>
+<h2>Each variant changes one amino acid</h2>
+<p>The designs differ at a single position relative to wild type. Both changed positions lie inside the stretch that all six poses share.</p>
+<table class="num"><tr><th>Design</th><th>Intended length</th><th>Changed position</th></tr>
+<tr><td>Wild type (WT)</td><td>13</td><td>Reference</td></tr><tr><td>Variant M1</td><td>13</td><td>10</td></tr><tr><td>Variant M2</td><td>13</td><td>5</td></tr></table>
+<p>The intended changes are visible in the structures. The difference in chain length complicates the comparison.</p>
+</section>
+<section>
+<small>05 / Residue coverage</small>
+<h2>Only M1 lacks terminal residues</h2>
+<div class="pick" id="variants"></div><div class="strip live" id="positions"></div>
+<p class="live" id="reading" aria-live="polite"></p>
+<div class="print" id="all"></div>
+<p>Both poses for each design agree. M1 lacks two positions at the start and one at the end. Any difference in docking could reflect the altered length as well as the substitution.</p>
+</section>
+<section>
+<small>06 / Wild-type docking</small>
+<h2>Where do the two poses fall?</h2>
+<p>Each dot represents one wild-type model. The selected poses match models 9 and 2 by atom identity and coordinates.</p>
+<div class="pick" id="poses"></div>
+<svg id="plot" role="img" aria-label="HDOCK scores for 100 wild-type models, ranging from −159.42 to −122.32. Model 9 scores −143.49 and model 2 scores −155.71."></svg>
+<div id="match" class="live" aria-live="polite"></div>
+<p class="print">Pose 1 matches model 9 (−143.49). Pose 2 matches model 2 (−155.71).</p>
+<p>These scores describe model rankings. They cannot establish binding affinity.</p>
+</section>
+<section>
+<small>07 / Structure preparation</small>
+<h2>The shorter fragment persists</h2>
+<p>Follow the first M1 pose into the simulation inputs. Each count covers the entire system at that stage.</p>
+<div class="pick" id="stages"></div>
+<div class="live" id="stage" aria-live="polite"></div>
+<table class="print"><tr><td>Selected pose</td><td>562 atoms</td><td>All match the prepared system.</td></tr><tr><td>Dry system</td><td>924 atoms</td><td>The topology contains ten peptide residues.</td></tr><tr><td>Solvated system</td><td>20,136 atoms</td><td>One translation aligns all 924 original atoms.</td></tr></table>
+<p>Both topologies retain positions 3–12. The evidence cannot pinpoint when or why the other positions disappeared.</p>
+</section>
+<section>
+<small>08 / Synthetic example</small>
+<h2>Why does the first frame look right?</h2>
+<p>Each frame stores two atoms with three coordinates each, followed by three numbers for the simulation box.</p>
+<div class="pick" id="frames"></div>
+<div class="live" id="frame" aria-live="polite"></div>
+<div class="print">Frame 1 agrees in both readings (1, 2, 3 and 4, 5, 6). Frame 2 should contain 7, 8, 9 and 10, 11, 12. A reader that ignores record boundaries takes <em>21, 22, 23</em> from the previous box and then 7, 8, 9.</div>
+<p>In both archived exports, this reading error explains every value through the end of the file. Only the first frame matches its source.</p>
+</section>
+<section>
+<small>09 / Simulation time</small>
+<h2>The clock readings leave a gap</h2>
+<p>Each snapshot matches a restart by coordinates. The time in its filename differs from the clock reading in that restart.</p>
+<table class="num" id="timing"></table>
+<p id="tail"></p>
+<p><b>Elapsed time remains unknown.</b> Without a continuous restart history, the segments must stay separate.</p>
+</section>
+<section>
+<small>10 / Interpretation</small>
+<h2>Can we isolate the effect of a substitution?</h2>
+<p class="big">Two differences overlap.</p>
+<p>M1 changes one amino acid and lacks three terminal positions in both poses. Either difference could influence how the peptide sits against the DNA.</p>
+<p>WT and M2 have equal coverage, but two selected poses per design give too little evidence to rank binding strength.</p>
+</section>
+<section>
+<small>11 / Conclusion</small>
+<h2>The simulation follows a shorter peptide</h2>
+<p>The M1 design spans 13 residues. Both docking poses and both simulation topologies represent the same ten.</p>
+<p><b>That changes the scientific question.</b> The simulation describes a fragment. It cannot tell us how the full-length M1 peptide would interact with this DNA structure.</p>
+<p>Structural references include <a href="https://www.rcsb.org/structure/5NMN">LL-37 (5NMN)</a> and <a href="https://doi.org/10.1021/bi048242p">Ambrus et al. on 1XAV</a>. <span class="live">See the <a href="../README.md">repository overview</a> and <a href="../docs/methods.md">methods</a> in the project folder.</span></p>
+</section></main>
+<nav aria-label="Slides"><i></i><button id="prev" aria-label="Previous slide">← Back</button><select aria-label="Jump to slide"></select><button id="next">Next →</button><button id="paper">Print</button></nav>
+<script id="records" type="application/json">{"summary": {"poses": {"M1-1": {"count": 10, "missing": [1, 2, 13]}, "M1-2": {"count": 10, "missing": [1, 2, 13]}, "M2-1": {"count": 13, "missing": []}, "M2-2": {"count": 13, "missing": []}, "WT-1": {"count": 13, "missing": []}, "WT-2": {"count": 13, "missing": []}}, "lengths": [10, 13], "synthetic_frame_matches": [true, false], "segments": {"pro": {"complete": 20, "tail_bytes": 0, "clock_check": "different readings"}, "pro1": {"complete": 20, "tail_bytes": 0, "clock_check": "different readings"}, "equi": {"complete": 184, "tail_bytes": 140735, "clock_check": "no label"}}}, "rows": [{"segment": "pro", "atoms": 20136, "bytes": 9786681, "header": 81, "clock_ps": 250.0, "label_ns": 10}, {"segment": "pro1", "atoms": 20136, "bytes": 9786681, "header": 81, "clock_ps": 450.0, "label_ns": 20}, {"segment": "equi", "atoms": 20136, "bytes": 90177536, "header": 81, "clock_ps": 1050.0, "label_ns": null}], "scores": [-159.42, -155.71, -154.61, -152.1, -150.26, -148.58, -147.3, -145.33, -143.49, -143.4, -142.34, -142.19, -141.5, -141.31, -141.31, -141.26, -139.15, -138.97, -138.84, -138.32, -138.31, -137.8, -137.78, -137.52, -137.44, -137.1, -136.79, -136.63, -135.83, -134.79, -134.38, -134.38, -133.86, -133.76, -133.4, -133.19, -133.05, -132.96, -132.33, -132.18, -131.89, -131.59, -131.57, -131.54, -131.46, -131.39, -131.31, -130.94, -130.64, -130.59, -129.98, -129.58, -129.58, -129.56, -129.43, -129.42, -129.24, -129.1, -128.85, -128.67, -128.05, -128.02, -127.98, -127.93, -127.82, -127.61, -127.6, -127.59, -127.03, -127.02, -126.95, -126.69, -126.64, -126.62, -125.9, -125.88, -125.85, -125.72, -125.71, -125.16, -125.06, -125.03, -124.88, -124.28, -124.08, -124.02, -123.92, -123.87, -123.67, -123.41, -123.15, -123.13, -123.11, -122.89, -122.89, -122.88, -122.73, -122.41, -122.38, -122.32]}</script>
+<script>
+const $=s=>document.querySelector(s), data=JSON.parse($('#records').textContent)
+const slides=[...document.querySelectorAll('section')],menu=$('select')
+const titles=['FK13','Context','Length','Design','Coverage','Docking','Preparation','Export error','Time','Conclusions','Conclusion']
+let index=0
+titles.forEach((t,i)=>menu.add(new Option((i+1)+' / '+t,i)))
+function go(i){if(i>=0&&i<slides.length) location.hash='slide-'+(i+1)}
+function show(){
+ const i=Number(location.hash.match(/^#slide-(\d+)$/)?.[1])-1
+ index=slides[i]?i:0
+ slides.forEach((s,j)=>s.classList.toggle('active',j===index))
+ menu.selectedIndex=index
+ $('#prev').disabled=index===0
+ $('#next').disabled=index===slides.length-1
+ $('nav i').style.width=100*(index+1)/slides.length+'%'
+ const title=slides[index].querySelector('h1,h2')
+ title.tabIndex=-1
+ title.focus({preventScroll:true})
+ window.scrollTo(0,0)
+}
+menu.onchange=()=>go(menu.selectedIndex)
+$('#prev').onclick=()=>go(index-1)
+$('#next').onclick=()=>go(index+1)
+$('#paper').onclick=()=>window.print()
+window.onhashchange=show
+window.onkeydown=e=>{
+ if(e.target===menu||e.ctrlKey||e.altKey||e.metaKey)return
+ const to={ArrowRight:index+1,ArrowLeft:index-1,Home:0,End:10}[e.key]
+ if(to!==undefined){e.preventDefault();go(to)}
+}
+function choose(id,labels,fn,start=0){
+ const group=$(id)
+ labels.forEach((label,i)=>{
+  const button=document.createElement('button')
+  button.textContent=label
+  button.onclick=()=>{for(const b of group.children)b.setAttribute('aria-pressed',b===button);fn(i)}
+  group.append(button)
+ })
+ group.children[start].click()
+}
+function strip(k){
+ const missing=data.summary.poses[k].missing
+ return Array.from({length:13},(_,n)=>'<span class="'+(missing.includes(n+1)?'gap':'')+'">'+(n+1)+'</span>').join('')
+}
+$('#opening').innerHTML=strip('M1-1')
+choose('#variants',Object.keys(data.summary.poses).sort(),i=>{
+ const k=Object.keys(data.summary.poses).sort()[i],p=data.summary.poses[k]
+ $('#positions').innerHTML=strip(k)
+ $('#reading').textContent=k+' contains '+p.count+' of 13 positions. '+(p.missing.length?'Missing positions are '+p.missing.join(', ')+'.':'All positions have coordinates.')
+})
+$('#all').innerHTML=['WT','M1','M2'].map(k=>k+' (both poses)<div class="strip">'+strip(k+'-1')+'</div>').join('')
+function exhibit(id,value,text){$(id).innerHTML='<div class="big">'+value+'</div><p>'+text+'</p>'}
+for(const [k,label] of [['WT','Wild type'],['M1','M1'],['M2','M2']]){
+ const n=data.summary.poses[k+'-1'].count
+ $('#bars').insertAdjacentHTML('beforeend','<b>'+label+'</b><div class="track '+(n<13?'missing':'')+'"><div style="width:'+100*n/13+'%"></div></div><strong>'+n+' / 13</strong>')
+}
+let selected=9
+function plot(print=false){
+ const svg=$('#plot'), w=print?1120:svg.clientWidth,h=print?300:svg.clientHeight
+ if(!w||!h)return
+ const x=i=>48+(w-65)*(i-1)/99,y=v=>32+(-120-v)*(h-84)/40
+ const label=(a,b,t,anchor='middle')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'">'+t+'</text>'
+ let body='<g fill="#10363b" font-size="'+(w<550?12:17)+'">'+label(2,16,'HDOCK score','start')
+ for(let v=-160;v<=-120;v+=10)body+='<path d="M48 '+y(v)+'H'+(w-16)+'" stroke="#c5d3cd"/>'+label(39,y(v)+5,v,'end')
+ for(const i of [1,25,50,75,100])body+=label(x(i),h-29,i)
+ body+=label(w/2,h-5,'Model number')
+ data.scores.forEach((v,j)=>body+='<circle cx="'+x(j+1)+'" cy="'+y(v)+'" r="'+(w<550?2:3.6)+'" fill="#09695f"/>')
+ for(const i of [2,9]){
+ const a=x(i),b=y(data.scores[i-1])
+ body+='<circle cx="'+a+'" cy="'+b+'" r="'+(print||selected===i?7:5)+'" fill="#ab3722" stroke="white"/>'+label(a+13,b+16,'Model '+i,'start')
+ }
+ svg.setAttribute('viewBox','0 0 '+w+' '+h)
+ svg.innerHTML=body+'</g>'
+}
+choose('#poses',['WT pose 1','WT pose 2'],i=>{
+ selected=[9,2][i]
+ $('#match').textContent='Pose '+(i+1)+' matches model '+selected+' with a score of '+data.scores[selected-1].toFixed(2)+'.'
+ plot()
+})
+new ResizeObserver(()=>plot(matchMedia('print').matches)).observe($('#plot'))
+window.onbeforeprint=()=>plot(true)
+window.onafterprint=()=>plot()
+
+choose('#stages',['Pose','Dry system','Solvated system'],i=>exhibit('#stage',['562','924','20,136'][i]+' atoms',['The selected pose already lacks positions 1, 2 and 13.','All 562 atoms match by residue, atom name and coordinates within rounding.','A single translation aligns all 924 atoms from the dry system.'][i]))
+choose('#frames',['Frame 1','Frame 2'],i=>{
+ const expected=i?'7, 8, 9':'1, 2, 3',other=i?'10, 11, 12':'4, 5, 6'
+ $('#frame').innerHTML='<table><tr><th>Reading</th><th>First atom</th><th>Second atom</th></tr><tr><td>Correct</td><td>'+expected+'</td><td>'+other+'</td></tr><tr><td>Ignoring box fields</td><td>'+(i?'<em>21, 22, 23</em>':expected)+'</td><td>'+(i?expected:other)+'</td></tr></table><p>'+(i?'The box dimensions take the first atom’s place.':'The box dimensions (21, 22, 23) follow the first six values.')+'</p>'
+},1)
+$('#timing').innerHTML='<tr><th>File</th><th>Full frames</th><th>Label (ns)</th><th>Clock (ns)</th></tr>'+data.rows.map(r=>'<tr><td>'+r.segment+'</td><td>'+data.summary.segments[r.segment].complete+'</td><td>'+(r.label_ns??'None')+'</td><td>'+r.clock_ps/1000+'</td></tr>').join('')
+$('#tail').textContent='The equi file ends with '+data.summary.segments.equi.tail_bytes.toLocaleString('en-US')+' bytes of another frame. Its last complete frame differs from its restart.'
+show()
+</script></html>

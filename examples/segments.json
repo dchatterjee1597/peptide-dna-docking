@@ -1,0 +1,26 @@
+[
+  {
+    "segment": "pro",
+    "atoms": 20136,
+    "bytes": 9786681,
+    "header": 81,
+    "clock_ps": 250.0,
+    "label_ns": 10
+  },
+  {
+    "segment": "pro1",
+    "atoms": 20136,
+    "bytes": 9786681,
+    "header": 81,
+    "clock_ps": 450.0,
+    "label_ns": 20
+  },
+  {
+    "segment": "equi",
+    "atoms": 20136,
+    "bytes": 90177536,
+    "header": 81,
+    "clock_ps": 1050.0,
+    "label_ns": null
+  }
+]

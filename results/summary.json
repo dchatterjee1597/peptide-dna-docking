@@ -1,0 +1,61 @@
+{
+  "poses": {
+    "M1-1": {
+      "count": 10,
+      "missing": [
+        1,
+        2,
+        13
+      ]
+    },
+    "M1-2": {
+      "count": 10,
+      "missing": [
+        1,
+        2,
+        13
+      ]
+    },
+    "M2-1": {
+      "count": 13,
+      "missing": []
+    },
+    "M2-2": {
+      "count": 13,
+      "missing": []
+    },
+    "WT-1": {
+      "count": 13,
+      "missing": []
+    },
+    "WT-2": {
+      "count": 13,
+      "missing": []
+    }
+  },
+  "lengths": [
+    10,
+    13
+  ],
+  "synthetic_frame_matches": [
+    true,
+    false
+  ],
+  "segments": {
+    "pro": {
+      "complete": 20,
+      "tail_bytes": 0,
+      "clock_check": "different readings"
+    },
+    "pro1": {
+      "complete": 20,
+      "tail_bytes": 0,
+      "clock_check": "different readings"
+    },
+    "equi": {
+      "complete": 184,
+      "tail_bytes": 140735,
+      "clock_check": "no label"
+    }
+  }
+}
